@@ -27,7 +27,7 @@
         margin: 0;
         min-height: 100vh;
         -webkit-tap-highlight-color: transparent;
-        padding-bottom: calc(50px + env(safe-area-inset-bottom));
+        padding-bottom: calc(90px + env(safe-area-inset-bottom));
         overflow-x: hidden;
     }
 
@@ -241,23 +241,30 @@
 
     .hidden { display: none !important; }
 
-    /* --- Bemerkungs-Button & Modal --- */
-    .note-btn {
-        background: rgba(212, 175, 55, 0.12);
-        border: 1px solid var(--border-gold);
+    /* --- Bemerkungs-Button (immer ganz unten im Bild) & Modal --- */
+    .note-btn-fixed {
+        position: fixed;
+        right: 18px;
+        bottom: calc(18px + env(safe-area-inset-bottom));
+        background: rgba(16, 16, 18, 0.88);
+        backdrop-filter: var(--iphone-blur);
+        -webkit-backdrop-filter: var(--iphone-blur);
+        border: 1px solid var(--acc);
         color: var(--acc);
-        padding: 10px 14px;
-        border-radius: 12px;
+        padding: 12px 16px;
+        border-radius: 14px;
         cursor: pointer;
         font-weight: 400;
         text-transform: uppercase;
         font-size: 0.72rem;
         letter-spacing: 1px;
         font-family: inherit;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.75);
+        z-index: 950;
     }
 
-    .note-btn:active {
-        transform: scale(0.98);
+    .note-btn-fixed:active {
+        transform: scale(0.97);
     }
 
     .note-overlay {
@@ -1538,7 +1545,7 @@ const NOTE_TEXTS = {
         modalGeneralTitle: "Neue Bemerkung / App-Idee",
         recipePrefix: "Rezept:",
         authorLabel: "Name / Kürzel (optional)",
-        authorPlaceholder: "z. B. Alex...",
+        authorPlaceholder: "z. B. Alex, Ali, Sri...",
         categoryLabel: "Art der Meldung",
         missingRecipeLabel: "Name des fehlenden Rezepts *",
         missingRecipePlaceholder: "z. B. Rahmwirsing, Kürbis-Espuma...",
@@ -1602,13 +1609,21 @@ const t = (field) => {
     return field || "";
 };
 
+function renderFixedNoteButton(view) {
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
+    const isRecipeView = view !== 'home' && view !== 'list';
+    if (isRecipeView) {
+        return `<button type="button" class="note-btn-fixed" onclick="openNoteModal('${view}')">${ui.recipeBtn}</button>`;
+    }
+    return `<button type="button" class="note-btn-fixed" onclick="openNoteModal()">${ui.generalBtn}</button>`;
+}
+
 function render() {
     const app = document.getElementById('app');
     const tit = document.getElementById('titel');
     const logo = document.getElementById('logo-div');
     const back = document.getElementById('back');
     const view = stack[stack.length - 1];
-    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
 
     window.scrollTo(0, 0);
 
@@ -1617,21 +1632,19 @@ function render() {
         back.classList.add('hidden');
         logo.classList.remove('hidden');
         app.innerHTML = `
-            <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
-                <input type="text" id="search-input" placeholder="${currentLang === 'de' ? 'Suchen...' : 'Search...'}" oninput="handleSearch(this.value)" autocomplete="off" style="flex-grow:1; min-width:200px;">
+            <div style="display:flex; gap:10px; margin-bottom:20px;">
+                <input type="text" id="search-input" placeholder="${currentLang === 'de' ? 'Suchen...' : 'Search...'}" oninput="handleSearch(this.value)" autocomplete="off" style="flex-grow:1;">
                 <button class="btn" onclick="window.toggleLang()">${currentLang.toUpperCase()}</button>
             </div>
-            <div style="margin-bottom:20px;">
-                <button type="button" class="note-btn" onclick="openNoteModal()">${ui.generalBtn}</button>
-            </div>
-            <div id="home-content"></div>`;
+            <div id="home-content"></div>
+            ${renderFixedNoteButton(view)}`;
         renderHomeContent();
     } else if (view === 'list') {
         back.classList.remove('hidden');
         logo.classList.add('hidden');
         tit.innerText = curP.toUpperCase();
         const list = rezepte.filter(r => r.posten === curP).sort((a, b) => t(a.titel).localeCompare(t(b.titel)));
-        app.innerHTML = list.map(r => `<div class="list-item" onclick="openR('${r.id}')">${t(r.titel)}</div>`).join('');
+        app.innerHTML = list.map(r => `<div class="list-item" onclick="openR('${r.id}')">${t(r.titel)}</div>`).join('') + renderFixedNoteButton(view);
     } else {
         const r = rezepte.find(i => String(i.id) === String(view));
         if (r) {
@@ -1641,9 +1654,6 @@ function render() {
             app.innerHTML = `
                 <div class="detail">
                     <h2>${t(r.titel)}</h2>
-                    <div style="margin-bottom:15px;">
-                        <button type="button" class="note-btn" onclick="openNoteModal('${r.id}')">${ui.recipeBtn}</button>
-                    </div>
                     <div class="rechner-box">
                         <span>${currentLang === 'de' ? 'Menge:' : 'Amount:'}</span>
                         <input type="number" id="menge-input" value="1" oninput="liveUpdate('${r.id}')">
@@ -1652,7 +1662,8 @@ function render() {
                     <ul id="dynamic-z-list">${renderZutaten(r, 1)}</ul>
                     <h3 style="margin-top:25px;">${currentLang === 'de' ? 'Zubereitung' : 'Preparation'}</h3>
                     <p>${t(r.a).replace(/\n/g, '<br>')}</p>
-                </div>`;
+                </div>
+                ${renderFixedNoteButton(view)}`;
         }
     }
 }
