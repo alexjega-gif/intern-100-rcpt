@@ -241,6 +241,129 @@
 
     .hidden { display: none !important; }
 
+    /* --- Bemerkungs-Button & Modal --- */
+    .note-btn {
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid var(--border-gold);
+        color: var(--acc);
+        padding: 10px 14px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 400;
+        text-transform: uppercase;
+        font-size: 0.72rem;
+        letter-spacing: 1px;
+        font-family: inherit;
+    }
+
+    .note-btn:active {
+        transform: scale(0.98);
+    }
+
+    .note-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .note-overlay.active {
+        display: flex;
+    }
+
+    .note-modal {
+        background: rgba(18, 18, 20, 0.96);
+        color: var(--txt-beige);
+        border: 1px solid var(--border-gold);
+        border-radius: 24px;
+        width: 100%;
+        max-width: 440px;
+        padding: 22px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+        position: relative;
+        z-index: 10000;
+    }
+
+    .note-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+        padding-bottom: 10px;
+    }
+
+    .note-modal-header h3 {
+        margin: 0;
+        border: none;
+        padding: 0;
+        font-size: 1rem;
+    }
+
+    .note-badge {
+        background: rgba(212, 175, 55, 0.12);
+        border-left: 3px solid var(--acc);
+        padding: 9px 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
+    }
+
+    .note-label {
+        display: block;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: var(--acc);
+        margin-top: 12px;
+        margin-bottom: 6px;
+        font-weight: 400;
+    }
+
+    .note-input,
+    .note-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--txt-beige);
+        border: 1px solid var(--ios-border);
+        border-radius: 12px;
+        padding: 11px 13px;
+        font-size: 0.95rem;
+        font-weight: 300;
+        font-family: inherit;
+        outline: none;
+    }
+
+    .note-input option {
+        background: #141416;
+        color: var(--txt-beige);
+    }
+
+    .note-input:focus,
+    .note-textarea:focus {
+        border-color: var(--acc);
+    }
+
+    .note-error {
+        color: #ff6b6b;
+        font-size: 0.85rem;
+        margin: 8px 0 0;
+    }
+
+    .note-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
     /* --- Desktop Optimierung (Nur für Bildschirme breiter als 1024px) --- */
     @media (min-width: 1024px) {
         body { font-size: 1.1rem; }
@@ -274,6 +397,41 @@
 </header>
 
 <div class="container" id="app"></div>
+
+<!-- Bemerkungs-Modal für Rezept-Hinweise, fehlende Rezepte & App-Ideen -->
+<div id="recipeNoteOverlay" class="note-overlay" onclick="closeNoteModalOnBackdrop(event)">
+    <div class="note-modal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle">
+        <div class="note-modal-header">
+            <h3 id="noteModalTitle">Bemerkung senden</h3>
+            <button type="button" class="btn" onclick="closeNoteModal()">✕</button>
+        </div>
+
+        <div id="noteRecipeBadge" class="note-badge" style="display: none;">
+            <span id="noteRecipeLabel">Rezept:</span> <strong id="noteTargetRecipe">—</strong>
+        </div>
+
+        <label class="note-label" for="noteAuthor" id="noteAuthorLabel">Name / Kürzel (optional)</label>
+        <input type="text" id="noteAuthor" class="note-input" maxlength="40" placeholder="z. B. Alex, Ali, Sri..." />
+
+        <label class="note-label" for="noteCategory" id="noteCategoryLabel">Art der Meldung</label>
+        <select id="noteCategory" class="note-input" onchange="handleNoteCategoryChange()"></select>
+
+        <div id="missingRecipeBox" style="display: none;">
+            <label class="note-label" for="missingRecipeInput" id="missingRecipeLabel">Name des fehlenden Rezepts *</label>
+            <input type="text" id="missingRecipeInput" class="note-input" maxlength="120" placeholder="z. B. Rahmwirsing, Kürbis-Espuma..." />
+        </div>
+
+        <label class="note-label" for="noteText" id="noteTextLabel">Bemerkung *</label>
+        <textarea id="noteText" class="note-textarea" rows="4" placeholder="Was stimmt nicht, fehlt oder soll an der App verbessert werden?"></textarea>
+
+        <p id="noteError" class="note-error" style="display: none;"></p>
+
+        <div class="note-actions">
+            <button type="button" class="btn" id="noteCancelBtn" onclick="closeNoteModal()">Abbrechen</button>
+            <button type="button" class="btn" id="noteSendBtn" style="background: rgba(212, 175, 55, 0.3);" onclick="sendNoteByMail()">E-Mail öffnen</button>
+        </div>
+    </div>
+</div>
 
 <script>
 // Passwort & Rezepte Logik
@@ -1368,6 +1526,75 @@ let currentLang = localStorage.getItem("lang") || "de";
 let stack = ['home'];
 let curP = "";
 
+const NOTE_MAIL_TO = "100bierekueche@gmail.com";
+let currentNoteRecipeId = null;
+let currentNoteRecipeTitle = null;
+
+const NOTE_TEXTS = {
+    de: {
+        recipeBtn: "⚠️ Bemerkung / Fehler melden",
+        generalBtn: "💡 Fehlendes Rezept / App-Idee",
+        modalRecipeTitle: "Bemerkung zum Rezept",
+        modalGeneralTitle: "Neue Bemerkung / App-Idee",
+        recipePrefix: "Rezept:",
+        authorLabel: "Name / Kürzel (optional)",
+        authorPlaceholder: "z. B. Alex, Ali, Sri...",
+        categoryLabel: "Art der Meldung",
+        missingRecipeLabel: "Name des fehlenden Rezepts *",
+        missingRecipePlaceholder: "z. B. Rahmwirsing, Kürbis-Espuma...",
+        textLabel: "Bemerkung *",
+        textPlaceholder: "Was stimmt nicht, fehlt oder soll an der App verbessert werden?",
+        cancelBtn: "Abbrechen",
+        sendBtn: "E-Mail öffnen",
+        errMissingRecipe: "Bitte gib den Namen des fehlenden Rezepts an.",
+        errNoText: "Bitte gib eine Bemerkung ein.",
+        recipeCats: [
+            "Menge / Grammatur falsch",
+            "Zutat fehlt / geändert",
+            "Arbeitsschritt / Zubereitung",
+            "Allergen / Hinweis",
+            "Sonstiges"
+        ],
+        generalCats: [
+            "Fehlendes Rezept",
+            "App-Verbesserung / UI",
+            "Fehler / Bug in der App",
+            "Sonstige Bemerkung"
+        ]
+    },
+    en: {
+        recipeBtn: "⚠️ Report Issue / Note",
+        generalBtn: "💡 Missing Recipe / App Idea",
+        modalRecipeTitle: "Recipe Note",
+        modalGeneralTitle: "New Note / App Feedback",
+        recipePrefix: "Recipe:",
+        authorLabel: "Name / Initials (optional)",
+        authorPlaceholder: "e.g. Alex, Ali, Sri...",
+        categoryLabel: "Category",
+        missingRecipeLabel: "Missing recipe name *",
+        missingRecipePlaceholder: "e.g. Creamed Savoy cabbage...",
+        textLabel: "Note *",
+        textPlaceholder: "What is wrong, missing, or can be improved in the app?",
+        cancelBtn: "Cancel",
+        sendBtn: "Open Email",
+        errMissingRecipe: "Please enter the name of the missing recipe.",
+        errNoText: "Please enter a note.",
+        recipeCats: [
+            "Wrong quantity / weight",
+            "Ingredient missing / changed",
+            "Preparation step",
+            "Allergen / note",
+            "Other"
+        ],
+        generalCats: [
+            "Missing recipe",
+            "App improvement / UI",
+            "App bug / error",
+            "Other note"
+        ]
+    }
+};
+
 const t = (field) => {
     if (typeof field === 'object' && field !== null) {
         return field[currentLang] || field['de'] || "";
@@ -1381,6 +1608,7 @@ function render() {
     const logo = document.getElementById('logo-div');
     const back = document.getElementById('back');
     const view = stack[stack.length - 1];
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
 
     window.scrollTo(0, 0);
 
@@ -1389,9 +1617,12 @@ function render() {
         back.classList.add('hidden');
         logo.classList.remove('hidden');
         app.innerHTML = `
-            <div style="display:flex; gap:10px; margin-bottom:20px;">
-                <input type="text" id="search-input" placeholder="${currentLang === 'de' ? 'Suchen...' : 'Search...'}" oninput="handleSearch(this.value)" autocomplete="off" style="flex-grow:1;">
+            <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+                <input type="text" id="search-input" placeholder="${currentLang === 'de' ? 'Suchen...' : 'Search...'}" oninput="handleSearch(this.value)" autocomplete="off" style="flex-grow:1; min-width:200px;">
                 <button class="btn" onclick="window.toggleLang()">${currentLang.toUpperCase()}</button>
+            </div>
+            <div style="margin-bottom:20px;">
+                <button type="button" class="note-btn" onclick="openNoteModal()">${ui.generalBtn}</button>
             </div>
             <div id="home-content"></div>`;
         renderHomeContent();
@@ -1410,6 +1641,9 @@ function render() {
             app.innerHTML = `
                 <div class="detail">
                     <h2>${t(r.titel)}</h2>
+                    <div style="margin-bottom:15px;">
+                        <button type="button" class="note-btn" onclick="openNoteModal('${r.id}')">${ui.recipeBtn}</button>
+                    </div>
                     <div class="rechner-box">
                         <span>${currentLang === 'de' ? 'Menge:' : 'Amount:'}</span>
                         <input type="number" id="menge-input" value="1" oninput="liveUpdate('${r.id}')">
@@ -1422,6 +1656,134 @@ function render() {
         }
     }
 }
+
+window.openNoteModal = (recipeId = null) => {
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
+    const recipe = recipeId ? rezepte.find(i => String(i.id) === String(recipeId)) : null;
+
+    currentNoteRecipeId = recipe ? String(recipe.id) : null;
+    currentNoteRecipeTitle = recipe ? t(recipe.titel) : null;
+
+    document.getElementById("noteModalTitle").textContent = recipe ? ui.modalRecipeTitle : ui.modalGeneralTitle;
+    document.getElementById("noteRecipeLabel").textContent = ui.recipePrefix;
+    document.getElementById("noteAuthorLabel").textContent = ui.authorLabel;
+    document.getElementById("noteAuthor").placeholder = ui.authorPlaceholder;
+    document.getElementById("noteCategoryLabel").textContent = ui.categoryLabel;
+    document.getElementById("missingRecipeLabel").textContent = ui.missingRecipeLabel;
+    document.getElementById("missingRecipeInput").placeholder = ui.missingRecipePlaceholder;
+    document.getElementById("noteTextLabel").textContent = ui.textLabel;
+    document.getElementById("noteText").placeholder = ui.textPlaceholder;
+    document.getElementById("noteCancelBtn").textContent = ui.cancelBtn;
+    document.getElementById("noteSendBtn").textContent = ui.sendBtn;
+
+    const badgeEl = document.getElementById("noteRecipeBadge");
+    if (recipe) {
+        document.getElementById("noteTargetRecipe").textContent = currentNoteRecipeTitle;
+        badgeEl.style.display = "block";
+    } else {
+        badgeEl.style.display = "none";
+    }
+
+    const selectEl = document.getElementById("noteCategory");
+    selectEl.innerHTML = "";
+    const cats = recipe ? ui.recipeCats : ui.generalCats;
+    cats.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        selectEl.appendChild(opt);
+    });
+
+    document.getElementById("missingRecipeInput").value = "";
+    document.getElementById("noteText").value = "";
+    document.getElementById("noteError").style.display = "none";
+
+    handleNoteCategoryChange();
+    document.getElementById("recipeNoteOverlay").classList.add("active");
+
+    setTimeout(() => {
+        if (!recipe && selectEl.value === ui.generalCats[0]) {
+            document.getElementById("missingRecipeInput").focus();
+        } else {
+            document.getElementById("noteText").focus();
+        }
+    }, 50);
+};
+
+window.handleNoteCategoryChange = () => {
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
+    const category = document.getElementById("noteCategory").value;
+    const missingBox = document.getElementById("missingRecipeBox");
+    const showMissing = !currentNoteRecipeId && (category === "Fehlendes Rezept" || category === "Missing recipe");
+    missingBox.style.display = showMissing ? "block" : "none";
+};
+
+window.closeNoteModal = () => {
+    document.getElementById("recipeNoteOverlay").classList.remove("active");
+};
+
+window.closeNoteModalOnBackdrop = (event) => {
+    if (event.target.id === "recipeNoteOverlay") {
+        closeNoteModal();
+    }
+};
+
+window.sendNoteByMail = () => {
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
+    const author = document.getElementById("noteAuthor").value.trim() || (currentLang === "de" ? "Nicht angegeben" : "Not specified");
+    const category = document.getElementById("noteCategory").value;
+    const missingRecipe = document.getElementById("missingRecipeInput").value.trim();
+    const noteText = document.getElementById("noteText").value.trim();
+    const errEl = document.getElementById("noteError");
+
+    const isMissingMode = !currentNoteRecipeId && (category === "Fehlendes Rezept" || category === "Missing recipe");
+    if (isMissingMode && !missingRecipe) {
+        errEl.textContent = ui.errMissingRecipe;
+        errEl.style.display = "block";
+        return;
+    }
+
+    if (!noteText) {
+        errEl.textContent = ui.errNoText;
+        errEl.style.display = "block";
+        return;
+    }
+
+    errEl.style.display = "none";
+
+    const mengeInput = document.getElementById("menge-input");
+    const faktorInfo = currentNoteRecipeId && mengeInput ? `\nMengenfaktor: ${mengeInput.value}` : "";
+    const postenObj = currentNoteRecipeId ? rezepte.find(i => String(i.id) === String(currentNoteRecipeId)) : null;
+    const postenInfo = postenObj && postenObj.posten ? `\nPosten: ${postenObj.posten}` : "";
+
+    const subjectText = currentNoteRecipeTitle
+        ? `Hd100B Rezept-Meldung: ${currentNoteRecipeTitle}`
+        : missingRecipe
+            ? `Hd100B Fehlendes Rezept: ${missingRecipe}`
+            : `Hd100B App-Meldung (${category})`;
+
+    const headerLines = currentNoteRecipeTitle
+        ? `Rezept: ${currentNoteRecipeTitle} (ID: ${currentNoteRecipeId})${postenInfo}${faktorInfo}\n`
+        : missingRecipe
+            ? `Fehlendes Rezept: ${missingRecipe}\n`
+            : "";
+
+    const timestamp = new Date().toLocaleString("de-DE", {
+        dateStyle: "short",
+        timeStyle: "short"
+    });
+
+    const bodyText =
+        `${headerLines}` +
+        `Kategorie: ${category}\n` +
+        `Von: ${author}\n` +
+        `Zeitpunkt: ${timestamp}\n` +
+        `----------------------------------------\n` +
+        `Bemerkung:\n${noteText}`;
+
+    window.location.href = `mailto:${NOTE_MAIL_TO}?subject=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(bodyText)}`;
+    closeNoteModal();
+};
 
 function renderZutaten(r, faktor) {
     if (!r.z) return '';
@@ -1454,13 +1816,6 @@ function renderZutaten(r, faktor) {
     }).join('');
 }
 
-
-
-
-
-
-
-
 window.toggleLang = () => { currentLang = currentLang === "de" ? "en" : "de"; localStorage.setItem("lang", currentLang); render(); };
 
 // 1. Haupt-Mengenfeld oben (vervielfacht das ganze Rezept)
@@ -1492,7 +1847,6 @@ window.recalcByIngredient = (id, zutatIndex, neuerWert) => {
         document.getElementById('dynamic-z-list').innerHTML = renderZutaten(r, neuerFaktor);
     }
 };
-
 
 window.handleSearch = (query) => {
     const content = document.getElementById('home-content');
