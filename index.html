@@ -109,6 +109,11 @@
         text-transform: uppercase;
         font-size: 0.7rem;
         z-index: 20;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
     }
 
     /* --- Fixierte Fußleiste im Header-Look --- */
@@ -192,6 +197,52 @@
         color: var(--acc);
         text-transform: uppercase;
         box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+    }
+
+    .order-card {
+        background: var(--liquid-glass);
+        backdrop-filter: var(--iphone-blur);
+        -webkit-backdrop-filter: var(--iphone-blur);
+        padding: 20px;
+        margin-bottom: 14px;
+        border-radius: 22px;
+        border: 0.5px solid var(--ios-border);
+        border-left: 6px solid var(--acc);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .order-title {
+        font-size: 1.15rem;
+        font-weight: 400;
+        color: var(--acc);
+        letter-spacing: 0.5px;
+    }
+
+    .order-meta {
+        font-size: 0.9rem;
+        color: var(--txt-beige);
+        opacity: 0.85;
+    }
+
+    .order-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .order-helper-box {
+        background: rgba(212, 175, 55, 0.08);
+        border: 0.5px solid var(--border-gold);
+        border-radius: 18px;
+        padding: 16px 18px;
+        margin-top: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
     }
 
     #search-input {
@@ -1535,25 +1586,63 @@ const rezepte = [
 ];
 
 let currentLang = localStorage.getItem("lang") || "de";
-let stack = ['home'];
+let stack = ['start'];
 let curP = "";
 
 const NOTE_MAIL_TO = "100bierekueche@gmail.com";
+const ADOBE_READER_URL = "https://play.google.com/store/apps/details?id=com.adobe.reader";
+
+const BESTELL_PDFS = [
+    {
+        datei: "BARLU_11.2026.pdf",
+        titel: { de: "BARLU (11/2026)", en: "BARLU (11/2026)" },
+        hinweis: { de: "AcroForm-Bestellschein (Frischfleisch, Wurst, Sonstiges)", en: "AcroForm order sheet (Meat, Sausage, Misc.)" }
+    },
+    {
+        datei: "METRO_11.2026.pdf",
+        titel: { de: "METRO (11/2026)", en: "METRO (11/2026)" },
+        hinweis: { de: "Bestell- & Zählliste mit Seitenspalten", en: "Order & count sheet with side columns" }
+    },
+    {
+        datei: "METRO_GEWÜRZ_11.2026.pdf",
+        titel: { de: "METRO GEWÜRZE (11/2026)", en: "METRO SPICES (11/2026)" },
+        hinweis: { de: "AcroForm-Bestellschein für Gewürze", en: "AcroForm order sheet for spices" }
+    },
+    {
+        datei: "WACHE_11_2026.pdf",
+        titel: { de: "WACHE (11/2026)", en: "WACHE (11/2026)" },
+        hinweis: { de: "AcroForm-Bestellschein mit Seitenspalten", en: "AcroForm order sheet with side columns" }
+    },
+    {
+        datei: "GEMÜSE_KHALED_11.2026.pdf",
+        titel: { de: "GEMÜSE KHALED (11/2026)", en: "VEGETABLES KHALED (11/2026)" },
+        hinweis: { de: "Bestell- & Nachtragsliste (druckbar / handschriftlich)", en: "Order & manual note sheet (printable / handwritten)" }
+    }
+];
+
 let currentNoteRecipeId = null;
 let currentNoteRecipeTitle = null;
 
 const NOTE_TEXTS = {
     de: {
+        startTitle: "START",
+        recipesCard: "Rezepte",
+        ordersCard: "Bestellungen",
+        ordersTitle: "BESTELLUNGEN",
+        openPdf: "Öffnen / Ausfüllen",
+        downloadPdf: "PDF Download",
+        adobeHint: "Für direktes Ausfüllen von AcroForm-PDFs auf Android:",
+        adobeLinkText: "Adobe Acrobat Reader (Play Store)",
         recipeBtn: "⚠️ Bemerkung / Fehler melden",
         generalBtn: "💡 Fehlendes Rezept / App-Idee",
         modalRecipeTitle: "Bemerkung zum Rezept",
         modalGeneralTitle: "Neue Bemerkung / App-Idee",
         recipePrefix: "Rezept:",
         authorLabel: "Name / Kürzel (optional)",
-        authorPlaceholder: "z. B. Alex...",
+        authorPlaceholder: "z. B. Alex, Ali, Sri...",
         categoryLabel: "Art der Meldung",
         missingRecipeLabel: "Name des fehlenden Rezepts *",
-        missingRecipePlaceholder: "z. B. Rahmwirsing",
+        missingRecipePlaceholder: "z. B. Rahmwirsing, Kürbis-Espuma...",
         textLabel: "Bemerkung *",
         textPlaceholder: "Was stimmt nicht, fehlt oder soll an der App verbessert werden?",
         cancelBtn: "Abbrechen",
@@ -1564,6 +1653,7 @@ const NOTE_TEXTS = {
             "Menge / Grammatur falsch",
             "Zutat fehlt / geändert",
             "Arbeitsschritt / Zubereitung",
+            "Allergen / Hinweis",
             "Sonstiges"
         ],
         generalCats: [
@@ -1574,13 +1664,21 @@ const NOTE_TEXTS = {
         ]
     },
     en: {
+        startTitle: "START",
+        recipesCard: "Recipes",
+        ordersCard: "Orders",
+        ordersTitle: "ORDERS",
+        openPdf: "Open / Fill",
+        downloadPdf: "Download PDF",
+        adobeHint: "For filling AcroForm PDFs directly on Android:",
+        adobeLinkText: "Adobe Acrobat Reader (Play Store)",
         recipeBtn: "⚠️ Report Issue / Note",
         generalBtn: "💡 Missing Recipe / App Idea",
         modalRecipeTitle: "Recipe Note",
         modalGeneralTitle: "New Note / App Feedback",
         recipePrefix: "Recipe:",
         authorLabel: "Name / Initials (optional)",
-        authorPlaceholder: "e.g. Alex...",
+        authorPlaceholder: "e.g. Alex, Ali, Sri...",
         categoryLabel: "Category",
         missingRecipeLabel: "Missing recipe name *",
         missingRecipePlaceholder: "e.g. Creamed Savoy cabbage...",
@@ -1594,6 +1692,7 @@ const NOTE_TEXTS = {
             "Wrong quantity / weight",
             "Ingredient missing / changed",
             "Preparation step",
+            "Allergen / note",
             "Other"
         ],
         generalCats: [
@@ -1617,9 +1716,9 @@ function updateFooterButton(view) {
     if (!footerBtn) return;
 
     const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
-    const isRecipeView = view !== 'home' && view !== 'list';
+    const isRecipeDetail = view !== 'start' && view !== 'home' && view !== 'list' && view !== 'orders';
 
-    if (isRecipeView) {
+    if (isRecipeDetail) {
         footerBtn.textContent = ui.recipeBtn;
         footerBtn.onclick = () => openNoteModal(view);
     } else {
@@ -1628,20 +1727,63 @@ function updateFooterButton(view) {
     }
 }
 
+function renderOrdersView() {
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
+    const cardsHtml = BESTELL_PDFS.map(pdf => {
+        const encodedUrl = encodeURI(pdf.datei);
+        return `
+            <div class="order-card">
+                <div class="order-title">${t(pdf.titel)}</div>
+                <div class="order-meta">${t(pdf.hinweis)} · <code>${pdf.datei}</code></div>
+                <div class="order-actions">
+                    <a class="btn" href="${encodedUrl}" target="_blank" rel="noopener">${ui.openPdf}</a>
+                    <a class="btn" href="${encodedUrl}" download="${pdf.datei}">${ui.downloadPdf}</a>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    return `
+        ${cardsHtml}
+        <div class="order-helper-box">
+            <span style="font-size:0.9rem;">${ui.adobeHint}</span>
+            <a class="btn" href="${ADOBE_READER_URL}" target="_blank" rel="noopener">${ui.adobeLinkText}</a>
+        </div>
+    `;
+}
+
 function render() {
     const app = document.getElementById('app');
     const tit = document.getElementById('titel');
     const logo = document.getElementById('logo-div');
     const back = document.getElementById('back');
     const view = stack[stack.length - 1];
+    const ui = NOTE_TEXTS[currentLang] || NOTE_TEXTS.de;
 
     window.scrollTo(0, 0);
     updateFooterButton(view);
 
-    if (view === 'home') {
-        tit.innerText = currentLang === 'de' ? "POSTEN" : "STATIONS";
+    if (view === 'start') {
+        tit.innerText = ui.startTitle;
         back.classList.add('hidden');
         logo.classList.remove('hidden');
+        app.innerHTML = `
+            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <button class="btn" onclick="window.toggleLang()">${currentLang.toUpperCase()}</button>
+            </div>
+            <div class="grid">
+                <div class="card" onclick="openRecipes()">${ui.recipesCard}</div>
+                <div class="card" onclick="openOrders()">${ui.ordersCard}</div>
+            </div>`;
+    } else if (view === 'orders') {
+        tit.innerText = ui.ordersTitle;
+        back.classList.remove('hidden');
+        logo.classList.add('hidden');
+        app.innerHTML = renderOrdersView();
+    } else if (view === 'home') {
+        tit.innerText = currentLang === 'de' ? "POSTEN" : "STATIONS";
+        back.classList.remove('hidden');
+        logo.classList.add('hidden');
         app.innerHTML = `
             <div style="display:flex; gap:10px; margin-bottom:20px;">
                 <input type="text" id="search-input" placeholder="${currentLang === 'de' ? 'Suchen...' : 'Search...'}" oninput="handleSearch(this.value)" autocomplete="off" style="flex-grow:1;">
@@ -1881,6 +2023,18 @@ function renderHomeContent() {
     content.innerHTML = `<div class="grid">${pSet.map(p => `<div class="card" onclick="openP('${p}')">${p}</div>`).join('')}</div>`;
 }
 
+window.openRecipes = () => {
+    stack.push('home');
+    history.pushState({ view: 'home' }, '');
+    render();
+};
+
+window.openOrders = () => {
+    stack.push('orders');
+    history.pushState({ view: 'orders' }, '');
+    render();
+};
+
 window.openP = (p) => { 
     curP = p; 
     stack.push('list'); 
@@ -1912,7 +2066,7 @@ window.addEventListener('popstate', (event) => {
 
 window.exitAppSafe = () => { if (window.Capacitor) Capacitor.Plugins.App.exitApp(); };
 
-history.replaceState({ view: 'home' }, '');
+history.replaceState({ view: 'start' }, '');
 
 render();
 </script>
